@@ -49,7 +49,7 @@ test("codex-rescue skill and subagent forward tasks to codex-companion.mjs task"
   const skill = readPluginFile("skills", "codex-rescue", "SKILL.md");
   const agent = readPluginFile("agents", "codex-rescue.md");
   assert.match(skill, /name: codex-rescue/);
-  assert.match(skill, /invoke_subagent/);
+  assert.match(skill, /run_command/);
   assert.match(skill, /codex-companion\.mjs task/);
   assert.match(agent, /name: codex-rescue/);
   assert.match(agent, /codex-companion\.mjs task/);
