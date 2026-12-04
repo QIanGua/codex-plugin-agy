@@ -6,6 +6,7 @@
   "author": {
     "name": "codex-plugin-agy (adapted from openai/codex-plugin-cc)"
   },
+  "repository": "https://github.com/QIanGua/codex-plugin-agy",
   "suggestedPrompts": [
     "Run /codex-setup to verify my Codex CLI and ChatGPT login status",
     "Run /codex-review --wait to review my current uncommitted changes with Codex",
