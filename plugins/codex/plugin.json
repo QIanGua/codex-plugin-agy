@@ -1,0 +1,14 @@
+{
+  "name": "codex",
+  "displayName": "Codex",
+  "version": "1.0.0",
+  "description": "Use OpenAI Codex (ChatGPT models) from Antigravity to run code reviews, adversarial design challenges, delegated rescue tasks, and background jobs.",
+  "author": {
+    "name": "codex-plugin-agy (adapted from openai/codex-plugin-cc)"
+  },
+  "suggestedPrompts": [
+    "Run /codex-setup to verify my Codex CLI and ChatGPT login status",
+    "Run /codex-review --wait to review my current uncommitted changes with Codex",
+    "Run /codex-adversarial-review to challenge the design and edge cases of my branch"
+  ]
+}

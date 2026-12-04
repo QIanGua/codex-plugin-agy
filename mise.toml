@@ -1,0 +1,26 @@
+[tasks.test]
+description = "Run the Codex plugin test suite"
+run = "node --test tests/*.test.mjs"
+
+[tasks."setup:check"]
+description = "Verify local Codex CLI availability and auth status"
+run = "node plugins/codex/scripts/codex-companion.mjs setup --json"
+
+[tasks.install]
+description = "Install (symlink) plugins/codex into ~/.gemini/config/plugins/codex"
+run = '''
+mkdir -p ~/.gemini/config/plugins
+ln -sfn "$(pwd)/plugins/codex" ~/.gemini/config/plugins/codex
+echo "Installed symlink: ~/.gemini/config/plugins/codex -> $(pwd)/plugins/codex"
+'''
+
+[tasks.uninstall]
+description = "Remove ~/.gemini/config/plugins/codex symlink"
+run = '''
+if [ -L ~/.gemini/config/plugins/codex ]; then
+  rm ~/.gemini/config/plugins/codex
+  echo "Removed ~/.gemini/config/plugins/codex"
+else
+  echo "Not a symlink or does not exist: ~/.gemini/config/plugins/codex"
+fi
+'''
