@@ -263,6 +263,8 @@ function describeStartedItem(state, item) {
     }
     case "webSearch":
       return { message: `Searching: ${shorten(item.query, 96)}`, phase: "investigating" };
+    case "imageGeneration":
+      return { message: "Generating image with Codex.", phase: "running" };
     default:
       return null;
   }
@@ -294,6 +296,14 @@ function describeCompletedItem(state, item) {
     }
     case "exitedReviewMode":
       return { message: "Reviewer finished.", phase: "finalizing" };
+    case "imageGeneration":
+      if (item.status === "completed") {
+        return {
+          message: item.savedPath ? `Image generated: ${item.savedPath}` : "Image generation completed.",
+          phase: "finalizing"
+        };
+      }
+      return { message: `Image generation ${item.status || "failed"}.`, phase: "running" };
     default:
       return null;
   }
@@ -332,6 +342,7 @@ function createTurnCaptureState(threadId, options = {}) {
     messages: [],
     fileChanges: [],
     commandExecutions: [],
+    generatedImages: [],
     onProgress: options.onProgress ?? null
   };
 }
@@ -484,6 +495,45 @@ function recordItem(state, item, lifecycle, threadId = null) {
 
   if (item.type === "commandExecution" && lifecycle === "completed") {
     state.commandExecutions.push(item);
+    return;
+  }
+
+  if (item.type === "imageGeneration" && lifecycle === "completed") {
+    let savedPath = typeof item.savedPath === "string" && item.savedPath ? item.savedPath : null;
+    if (!savedPath && item.status === "completed" && typeof item.result === "string" && item.result.length > 0) {
+      const fallbackDir = path.join(os.tmpdir(), "codex-generated-images", state.threadId || "thread");
+      fs.mkdirSync(fallbackDir, { recursive: true });
+      const safeId = String(item.id || `img-${Date.now()}`).replace(/[^a-zA-Z0-9._-]+/g, "-");
+      const fallbackPath = path.join(fallbackDir, `${safeId}.png`);
+      fs.writeFileSync(fallbackPath, Buffer.from(item.result, "base64"));
+      savedPath = fallbackPath;
+    }
+
+    const record = {
+      id: item.id ?? null,
+      status: item.status ?? "unknown",
+      savedPath,
+      revisedPrompt: item.revisedPrompt ?? null,
+      generationId: item.generationId ?? null,
+      transparentBackground: item.transparentBackground ?? null,
+      failure: item.failure ?? null
+    };
+    state.generatedImages.push(record);
+    emitLogEvent(state.onProgress, {
+      message: savedPath
+        ? `Generated image saved to ${savedPath}`
+        : `Image generation ${record.status}.`,
+      stderrMessage: null,
+      phase: record.status === "completed" ? "finalizing" : null,
+      logTitle: "Image generation",
+      logBody: [
+        `Status: ${record.status}`,
+        savedPath ? `Saved path: ${savedPath}` : null,
+        record.revisedPrompt ? `Revised prompt: ${record.revisedPrompt}` : null
+      ]
+        .filter(Boolean)
+        .join("\n")
+    });
   }
 }
 
@@ -1154,7 +1204,8 @@ export async function runAppServerTurn(cwd, options = {}) {
       stderr: cleanCodexStderr(client.stderr),
       fileChanges: turnState.fileChanges,
       touchedFiles: collectTouchedFiles(turnState.fileChanges),
-      commandExecutions: turnState.commandExecutions
+      commandExecutions: turnState.commandExecutions,
+      generatedImages: turnState.generatedImages
     };
   });
 }

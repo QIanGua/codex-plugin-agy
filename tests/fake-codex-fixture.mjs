@@ -567,6 +567,39 @@ rl.on("line", (line) => {
           break;
         }
 
+        const imageItems = [];
+        if (BEHAVIOR === "with-image-generation" || BEHAVIOR === "with-image-generation-base64-only") {
+          const tinyPngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aRX0AAAAASUVORK5CYII=";
+          let savedPath;
+          if (BEHAVIOR === "with-image-generation") {
+            savedPath = path.join(path.dirname(STATE_PATH), "generated-" + turnId + ".png");
+            fs.writeFileSync(savedPath, Buffer.from(tinyPngBase64, "base64"));
+          }
+          imageItems.push({
+            started: {
+              type: "imageGeneration",
+              id: "img_" + turnId,
+              status: "in_progress",
+              revisedPrompt: null,
+              result: "",
+              transparentBackground: null,
+              failure: null,
+              generationId: null
+            },
+            completed: {
+              type: "imageGeneration",
+              id: "img_" + turnId,
+              status: "completed",
+              revisedPrompt: "A whimsical manga goldfish striking a martial-arts pose.",
+              result: tinyPngBase64,
+              transparentBackground: false,
+              failure: null,
+              ...(savedPath ? { savedPath } : {}),
+              generationId: "gen_" + turnId
+            }
+          });
+        }
+
         const items = [
           ...(BEHAVIOR === "with-reasoning"
             ? [
@@ -580,6 +613,7 @@ rl.on("line", (line) => {
               }
             ]
             : []),
+          ...imageItems,
           {
             completed: { type: "agentMessage", id: "msg_" + turnId, text: payload, phase: "final_answer" }
           }

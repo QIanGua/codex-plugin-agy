@@ -61,7 +61,8 @@ test("status, result, cancel, setup, and transfer skills are present and point t
     ["codex-result", "result"],
     ["codex-cancel", "cancel"],
     ["codex-setup", "setup"],
-    ["codex-transfer", "transfer"]
+    ["codex-transfer", "transfer"],
+    ["codex-image", "image"]
   ]) {
     const source = readPluginFile("skills", skillName, "SKILL.md");
     assert.match(source, new RegExp(`name: ${skillName}`));
@@ -79,7 +80,8 @@ test("README documents Antigravity install and all /codex-* skills", () => {
     "/codex-status",
     "/codex-result",
     "/codex-cancel",
-    "/codex-transfer"
+    "/codex-transfer",
+    "/codex-image"
   ]) {
     assert.ok(readme.includes(cmd), `README should document ${cmd}`);
   }

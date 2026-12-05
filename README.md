@@ -29,6 +29,7 @@ This symlinks `plugins/codex` into `~/.gemini/config/plugins/codex`. Antigravity
 - `/codex-review` — Run a read-only Codex code review against working-tree or branch changes (`--wait`, `--background`, `--base <ref>`)
 - `/codex-adversarial-review` — Run a steerable adversarial review challenging design choices, tradeoffs, and edge cases
 - `/codex-rescue` — Delegate investigation, second opinions, or implementation tasks to Codex (`--write`, `--model <model|spark>`, `--effort <level>`, `--resume`, `--fresh`)
+- `/codex-image` — Generate images using Codex's native built-in `imageGeneration` tool (`--out <path>`, `--model <model>`, `--effort <level>`)
 - `/codex-status` — Inspect active and recent Codex jobs for the repository
 - `/codex-result` — Print the final stored output from a finished Codex job
 - `/codex-cancel` — Cancel an active background Codex job

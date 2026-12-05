@@ -2256,3 +2256,52 @@ test("setup and status honor --cwd when reading shared session runtime", () => {
   assert.equal(payload.sessionRuntime.mode, "shared");
   assert.equal(payload.sessionRuntime.endpoint, "unix:/tmp/fake-broker.sock");
 });
+
+test("image subcommand captures Codex imageGeneration output, copies to --out, and strips raw base64", () => {
+  const repo = makeTempDir();
+  const binDir = makeTempDir();
+  installFakeCodex(binDir, "with-image-generation");
+  initGitRepo(repo);
+  fs.writeFileSync(path.join(repo, "README.md"), "hello\n");
+  run("git", ["add", "README.md"], { cwd: repo });
+  run("git", ["commit", "-m", "init"], { cwd: repo });
+
+  const outFile = path.join(repo, "artifacts", "goldfish.png");
+  const result = run("node", [SCRIPT, "image", "--out", outFile, "--json", "cute manga goldfish"], {
+    cwd: repo,
+    env: buildEnv(binDir)
+  });
+
+  assert.equal(result.status, 0, result.stderr);
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.status, 0);
+  assert.equal(payload.outputPath, outFile);
+  assert.equal(fs.existsSync(outFile), true);
+  assert.equal(fs.readFileSync(outFile).subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  assert.equal(payload.generatedImages.length, 1);
+  assert.equal(payload.generatedImages[0].status, "completed");
+  assert.equal(payload.generatedImages[0].revisedPrompt, "A whimsical manga goldfish striking a martial-arts pose.");
+  assert.equal("result" in payload.generatedImages[0], false);
+});
+
+test("task decodes base64 fallback when imageGeneration omits savedPath", () => {
+  const repo = makeTempDir();
+  const binDir = makeTempDir();
+  installFakeCodex(binDir, "with-image-generation-base64-only");
+  initGitRepo(repo);
+  fs.writeFileSync(path.join(repo, "README.md"), "hello\n");
+  run("git", ["add", "README.md"], { cwd: repo });
+  run("git", ["commit", "-m", "init"], { cwd: repo });
+
+  const result = run("node", [SCRIPT, "task", "--json", "draw a goldfish"], {
+    cwd: repo,
+    env: buildEnv(binDir)
+  });
+
+  assert.equal(result.status, 0, result.stderr);
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.generatedImages.length, 1);
+  assert.ok(payload.generatedImages[0].savedPath);
+  assert.equal(fs.existsSync(payload.generatedImages[0].savedPath), true);
+  assert.equal(fs.readFileSync(payload.generatedImages[0].savedPath).subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+});
